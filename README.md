@@ -93,6 +93,55 @@ Endpoint preview hanya membaca data. Endpoint ini tidak membuat layanan QMS, tik
 
 ## Dokumentasi API
 
+### Ringkasan semua API yang tersedia
+
+Semua endpoint berikut sudah didaftarkan di `routes/api.php`. Path ditulis setelah host aplikasi; contohnya, jika aplikasi berjalan di `http://127.0.0.1:8000`, endpoint `/api/v1/services` dapat diakses di `http://127.0.0.1:8000/api/v1/services`.
+
+| Method | Endpoint | Kegunaan |
+| --- | --- | --- |
+| `GET` | `/api/v1/services` | Melihat daftar layanan QMS yang aktif. |
+| `GET` | `/api/v1/services/{id}` | Melihat detail layanan, kategori, dan loket yang melayani. |
+| `GET` | `/api/v1/categories` | Melihat kategori layanan yang aktif. |
+| `GET` | `/api/v1/counters` | Melihat daftar loket aktif beserta layanan terkait. |
+| `GET` | `/api/v1/doctors` | Melihat daftar dokter aktif dari SIK/Khanza. |
+| `GET` | `/api/v1/patients/{rm}` | Memvalidasi nomor rekam medis dan melihat data ringkas pasien SIK. |
+| `GET` | `/api/v1/registrations` | Melihat data pendaftaran SIK/Khanza. |
+| `GET` | `/api/v1/table-mappings/preview` | Melihat definisi relasi tabel SIK-QMS dan status mapping pendaftaran per tanggal. |
+| `GET` | `/api/v1/service-mappings/preview` | Melihat semua poli SIK dan layanan QMS yang cocok, termasuk poli yang belum dipetakan atau duplikat. |
+| `GET` | `/api/v1/service-mappings/{kdPoli}` | Melihat layanan QMS aktif untuk satu kode poli SIK. |
+| `GET` | `/api/khanza/pasien?no_rkm_medis={rm}` | Mencari pasien SIK berdasarkan nomor rekam medis. |
+| `GET` | `/api/khanza/pendaftaran/{noRkmMedis}` | Melihat maksimal 20 pendaftaran terbaru pasien SIK. |
+
+Daftar di atas adalah API yang saat ini tersedia. Endpoint kiosk, operator, display, dan administrator yang sempat direncanakan belum terdaftar di aplikasi.
+
+### Master data
+
+Endpoint master data menggunakan awalan `/api/v1` dan seluruhnya menggunakan method `GET`.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `/api/v1/services` | Daftar layanan aktif beserta kategori. Mendukung filter `category_id`, `search`, dan `per_page`. |
+| `/api/v1/services/{id}` | Detail layanan aktif, kategori, dan loket aktif yang melayani. |
+| `/api/v1/categories` | Daftar kategori aktif beserta jumlah layanan aktif. |
+| `/api/v1/counters` | Daftar loket aktif dan layanan aktif yang dilayani loket. |
+| `/api/v1/doctors` | Daftar dokter aktif dari SIK/Khanza. Mendukung `search` dan `per_page`. |
+| `/api/v1/patients/{rm}` | Validasi nomor rekam medis dan data ringkas pasien. |
+| `/api/v1/registrations` | Daftar pendaftaran SIK/Khanza. Mendukung filter `date`, `no_rkm_medis`, `kd_poli`, dan `per_page`. |
+
+Contoh pemanggilan:
+
+```http
+GET /api/v1/services?search=poli&per_page=10
+GET /api/v1/services/3
+GET /api/v1/categories
+GET /api/v1/counters
+GET /api/v1/doctors?search=andi
+GET /api/v1/patients/000001
+GET /api/v1/registrations?date=2026-12-08&kd_poli=U0003
+```
+
+Respons daftar layanan, dokter, dan pendaftaran menggunakan pagination Laravel di dalam properti `data`. Nilai `per_page` default 20 dan dapat diatur dari 1 sampai 100. Pasien hanya mengembalikan nomor rekam medis, nama, jenis kelamin, tanggal lahir, dan nomor telepon. Jika layanan atau pasien tidak ditemukan, endpoint detail mengembalikan HTTP `404`.
+
 ### Pratinjau mapping tabel dan pendaftaran
 
 ```http
@@ -179,6 +228,8 @@ Mengembalikan maksimal 20 pendaftaran terbaru pasien beserta nama poli dan dokte
 | File | Peran |
 | --- | --- |
 | `routes/api.php` | Definisi endpoint API. |
+| `app/Services/MasterDataService.php` | Query master layanan, kategori, loket, dokter, pasien, dan pendaftaran. |
+| `app/Http/Controllers/Api/MasterDataController.php` | Endpoint API master data dan validasi filter request. |
 | `app/Services/ServiceMapping.php` | Query dan logika pencocokan poli, layanan, pendaftaran, serta antrean. |
 | `app/Http/Controllers/Api/ServiceMappingController.php` | Validasi parameter dan format respons endpoint mapping. |
 | `app/Services/KhanzaIntegrationService.php` | Query baca-saja untuk pasien dan pendaftaran pada database SIK. |
